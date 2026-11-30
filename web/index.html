@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Смета.Сверка — проект и смета</title>
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Смета<span class="brandAccent">.Сверка</span></span></div>
+  <span class="local"><span></span> Локальный режим</span>
+</header>
+<div class="shell">
+  <aside class="sidebar" aria-label="Проверки">
+    <button type="button" id="new" class="primary wide">Новая проверка</button>
+    <h2>История</h2>
+    <div id="history"></div>
+    <footer>Проектная документация остаётся на этом компьютере.</footer>
+  </aside>
+  <main>
+    <section id="home">
+      <div class="hero">
+        <h1>Сверка сметы<br>с проектом</h1>
+        <p>Загрузи проект и смету. Сервис извлечёт объёмы из ведомостей и покажет расхождения со ссылками на исходные строки.</p>
+      </div>
+      <form id="upload" class="surface upload">
+        <div class="inputRow"><label for="title">Название объекта (необязательно)</label><input id="title" maxlength="130" placeholder="По умолчанию — имя файла проекта"></div>
+        <div class="dropGrid">
+          <label class="drop" id="drop-estimate">
+            <span class="fileType">XLSX / CSV</span><span class="dropTitle">Смета</span><span class="filename">Выбрать или перетащить файл</span>
+            <input type="file" id="estimate" accept=".xlsx,.csv" required>
+          </label>
+          <label class="drop" id="drop-project">
+            <span class="fileType">PDF / XLSX / CSV</span><span class="dropTitle">Проект или ведомость</span><span class="filename">Выбрать или перетащить файл</span>
+            <input type="file" id="project" accept=".pdf,.xlsx,.csv" required>
+          </label>
+        </div>
+        <div class="actions"><button class="primary" type="submit">Сверить документы</button><a href="/api/template">Шаблон ведомости</a></div>
+        <p id="upload-state" role="status" class="hint"></p>
+      </form>
+      <div class="helpGrid">
+        <section><h2>Смета из ГРАНД-Сметы</h2><p>Выгрузка РИМ или таблица с наименованиями, единицами и объёмами.</p></section>
+        <section><h2>Результат в Excel</h2><p>Объёмы, разницы, позиции ЛСР и ссылки на исходные строки.</p></section>
+      </div>
+    </section>
+    <section id="report" hidden>
+      <div class="reportHeader">
+        <div><span class="eyebrow" id="reportDate"></span><h1 id="reportName"></h1></div>
+        <a id="download" class="primary">Скачать XLSX</a>
+      </div>
+      <div class="sourceFiles" id="sourceFiles"></div>
+      <div class="notice" id="notice" hidden></div>
+      <details class="notice" id="coverage" hidden>
+        <summary>Какие страницы обработаны</summary>
+        <ul id="coverageList"></ul>
+      </details>
+      <div id="stats" class="stats"></div>
+      <div role="group" aria-label="Разделы проверки" id="sections" class="tabs">
+        <button type="button" data-view="compare" class="active">Сверка</button>
+        <button type="button" data-view="floors">По этажам</button>
+        <button type="button" data-view="projectRows">Ведомость проекта</button>
+        <button type="button" data-view="rooms" hidden>Помещения</button>
+      </div>
+      <section id="compare" class="surface tableCard">
+        <div class="toolbar"><div><h2>Сопоставление позиций</h2><p>Разница = проект минус смета. Непривязанные строки требуют проверки по комплекту.</p></div>
+          <div class="filters"><label class="sr" for="search">Поиск позиций</label><input id="search" placeholder="Работа или позиция"><label class="sr" for="status">Статус</label><select id="status"></select></div>
+        </div>
+        <div class="scroll"><table><thead><tr><th>Работа и источник</th><th>Ед.</th><th class="num">Проект</th><th class="num">Смета</th><th class="num">Разница</th><th class="num">По цене сметы, ₽</th><th>Статус</th></tr></thead><tbody id="comparisons"></tbody></table></div>
+        <div class="pager" id="pager"></div>
+      </section>
+      <section id="floors" class="surface tableCard" hidden>
+        <div class="toolbar"><div><h2>Сверка по этажам</h2><p>Если в ЛСР указан только общий объём, смета и разница доступны на вкладке «Сверка».</p></div></div>
+        <div id="floorData" class="scroll"></div>
+      </section>
+      <section id="rooms" class="surface tableCard" hidden>
+        <div class="toolbar"><div><h2>Помещения</h2><p>Ведомости отделки АС, листы 18–23.</p></div><label>Этаж <select id="roomFloor"></select></label></div>
+        <div class="scroll" id="roomData"></div>
+      </section>
+      <section id="projectRows" hidden>
+        <div class="surface editCard">
+          <div class="toolbar"><div><h2>Добавить объём по проекту</h2><p>Укажи источник и позиции ЛСР через запятую, если они известны.</p></div><label class="button fileButton">Добавить ведомость<input id="append" type="file" accept=".xlsx,.csv"></label></div>
+          <details id="pdfTools" hidden><summary>Посмотреть страницу PDF</summary>
+            <div class="pdfRow"><label>Страница <input type="number" id="pdfPage" min="1" value="1"></label><a class="button" id="openPage" target="_blank" rel="noopener">Открыть в PDF</a><button type="button" id="readPage">Извлечь текст</button><button type="button" id="ocrPage">Распознать скан</button></div>
+            <textarea id="pageText" aria-label="Текст страницы PDF" readonly hidden rows="8"></textarea>
+          </details>
+          <form id="entry">
+            <input type="hidden" name="index">
+            <label class="span2">Наименование работы<input name="name" required maxlength="320"></label>
+            <label>Ед. измерения<input name="unit" placeholder="м²" required maxlength="50"></label>
+            <label>Объём<input name="qty" inputmode="decimal" required></label>
+            <label>Лист / источник<input name="source" placeholder="АС, л. 20" required maxlength="240"></label>
+            <label id="pageLabel">Страница PDF<input name="page" type="number" min="1"></label>
+            <label>Этаж<input name="floor" placeholder="2 этаж" maxlength="80"></label>
+            <label>Помещение<input name="room" placeholder="205" maxlength="80"></label>
+            <label>Поз. ЛСР<input name="positions" placeholder="238, 240"></label>
+            <label>Код работы<input name="code" placeholder="При наличии" maxlength="80"></label>
+            <div class="span2 actions"><button class="primary" type="submit" id="entrySave">Добавить строку</button><button type="button" id="entryCancel" hidden>Отменить правку</button></div>
+          </form>
+          <p class="hint" id="editState" role="status"></p>
+        </div>
+        <div class="surface tableCard"><div class="toolbar"><div><h2>Строки ведомости</h2><p id="lineCount"></p></div></div><div class="scroll"><table><thead><tr><th>Работа</th><th>Объём</th><th>Этаж / помещение</th><th>Источник</th><th>Поз. ЛСР</th><th>Действия</th></tr></thead><tbody id="projectData"></tbody></table></div></div>
+      </section>
+    </section>
+    <div class="surface fatal" id="fatal" role="alert" hidden></div>
+  </main>
+</div>
+</body>
+</html>

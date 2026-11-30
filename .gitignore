@@ -1,0 +1,5 @@
+.data/
+.venv/
+__pycache__/
+ocr/node_modules/
+profiles/*

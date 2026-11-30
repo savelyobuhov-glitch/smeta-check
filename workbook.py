@@ -49,7 +49,7 @@ def build_workbook(rows, project, origin, profile=None):
     def source_link(source):
         label = source['source']
         if source.get('room'):
-            label += ' / пом. ' + source['room']
+            label += ' / пом. ' + str(source['room'])
         if source.get('page'):
             label += f" / PDF, стр. {source['page']}"
             return label, f"{origin}/pdf#page={source['page']}"
@@ -87,7 +87,7 @@ def build_workbook(rows, project, origin, profile=None):
     add_sheet(book, 'Ведомость проекта',
               ['Работа','Ед.','Объём','Этаж','Помещение','Лист / PDF','Страница PDF','Поз. ЛСР','Код','Примечание'],
               ([r['name'],r['unit'],r['qty'],r.get('floor'),r.get('room'),source_link(r),r.get('page'),
-                ', '.join(r.get('ids',[])),r.get('code'),r.get('note')] for r in project),
+                ', '.join(map(str, r.get('ids',[]))),r.get('code'),r.get('note')] for r in project),
               [44,9,13,21,15,37,16,17,17,39])
     add_sheet(book, 'Источники', ['Работа','Этаж','Лист проекта','Позиция ЛСР'], links, [46,21,45,43])
     if profile:

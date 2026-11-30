@@ -5,6 +5,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from pypdf.errors import LimitReachedError, PdfReadError
+
 from project_pdf import SCHEDULE, duplicate_tables, project_page, text_from_tsv
 
 MAX_PAGES = 300
@@ -30,7 +32,8 @@ def extract_project(path, pdf, node, poppler, reader, update):
         update(f'Читаю текст PDF · {page} из {count}')
         try:
             sample = (pdf.pages[index].extract_text(extraction_mode='layout') or '')[:160_000]
-        except (ValueError, TypeError, KeyError, AttributeError, RecursionError, NotImplementedError, OSError):
+        except (LimitReachedError, PdfReadError, ValueError, TypeError, KeyError, AttributeError,
+                RecursionError, NotImplementedError, OSError):
             sample = ''
         data = project_page(sample, page, 'pdf')
         add(page, data, native_tables)

@@ -125,6 +125,7 @@ async function openCheck(id,keepView=false){
   $('pdfPage').max=data.meta.pages||1;
   $('entry').elements.page.max=data.meta.pages||1;
   $('pageText').hidden=true;
+  $('cloudRows').hidden=true;
   updatePageLink();
   $('sections').querySelector('[data-view=rooms]').hidden=!data.rooms&&!data.project.some(r=>r.room);
   $('notice').hidden=!!data.project.length && !data.meta.profile;
@@ -344,6 +345,32 @@ async function readPage(event,action){
 }
 $('readPage').addEventListener('click',event=>readPage(event,'page'));
 $('ocrPage').addEventListener('click',event=>readPage(event,'ocr'));
+async function showCloud(event,run){
+  const control=event.currentTarget;
+  control.disabled=true;
+  try{
+    const page=$('pdfPage').value;
+    const path=endpoint('/cloudflare?n='+encodeURIComponent(page));
+    if(run) message('editState','Cloudflare AI читает таблицу на странице '+page+'…');
+    const result=run?await api(path,'POST',{format:$('cloudFormat').value}):await api(path);
+    const panel=$('cloudRows');panel.hidden=false;
+    const source=link('Страница '+page+' исходного PDF',endpoint('/pdf#page='+page),true);
+    if(!result.rows?.length){
+      panel.replaceChildren(node('p',result.model?'Модель не вернула читаемых строк.':'Для страницы пока нет сохранённого результата.'),source);
+    }else{
+      const finish=result.format==='finish';
+      const headers=finish?['Пом.','Подготовка стен, первое число, м²','Второе число, м²','Пол, м²','Потолок, м²']:
+        ['Пом.','Этаж','Работа','Ед.','Объём'];
+      const keys=finish?['room','wall_first','wall_second','floor_area','ceiling_area']:['room','floor','work','unit','qty'];
+      panel.replaceChildren(source,flatTable(headers,result.rows.map(r=>keys.map(k=>r[k]))));
+    }
+    const error=result.segments?.find(s=>s.error)?.error;
+    message('editState',error||(result.model?'Результат Cloudflare AI. Проверь цифры по листу.':''),!!error);
+  }catch(error){message('editState',error.message,true)}
+  finally{control.disabled=false}
+}
+$('cloudPage').addEventListener('click',event=>showCloud(event,true));
+$('cloudSaved').addEventListener('click',event=>showCloud(event,false));
 function showView(view){
   state.view=view;
   for(const b of $('sections').querySelectorAll('button')){
@@ -357,5 +384,17 @@ $('status').replaceChildren(...Object.entries({focus:'Строки проект�
   const option=node('option',v);option.value=k;return option;
 }));
 for(const id of ['search','status']) $(id).addEventListener(id==='search'?'input':'change',()=>{state.page=0;renderCompare()});
-const initial=new URLSearchParams(location.search).get('check');
-if(initial)openCheck(initial).catch(failure);else history().catch(failure);
+const initialParams=new URLSearchParams(location.search);
+const initial=initialParams.get('check');
+if(initial){
+  openCheck(initial).then(()=>{
+    const page=Number(initialParams.get('cloud'));
+    if(!Number.isInteger(page)||page<1||page>state.data.meta.pages)return;
+    showView('projectRows');
+    $('pdfTools').open=true;
+    $('pdfPage').value=page;
+    updatePageLink();
+    window.history.replaceState({},'','/?check='+initial+'&cloud='+page);
+    $('cloudSaved').click();
+  }).catch(failure);
+}else history().catch(failure);

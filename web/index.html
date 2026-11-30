@@ -17,7 +17,7 @@
     <button type="button" id="new" class="primary wide">Новая проверка</button>
     <h2>История</h2>
     <div id="history"></div>
-    <footer>Проектная документация остаётся на этом компьютере.</footer>
+    <footer>Файлы и история проверок хранятся на этом компьютере.</footer>
   </aside>
   <main>
     <section id="home">
@@ -84,6 +84,9 @@
           <details id="pdfTools" hidden><summary>Посмотреть страницу PDF</summary>
             <div class="pdfRow"><label>Страница <input type="number" id="pdfPage" min="1" value="1"></label><a class="button" id="openPage" target="_blank" rel="noopener">Открыть в PDF</a><button type="button" id="readPage">Извлечь текст</button><button type="button" id="ocrPage">Распознать скан</button></div>
             <textarea id="pageText" aria-label="Текст страницы PDF" readonly hidden rows="8"></textarea>
+            <div class="pdfRow"><label>Таблица <select id="cloudFormat"><option value="general">Ведомость работ</option><option value="finish">Отделка помещений</option></select></label><button type="button" id="cloudPage">Разобрать через Cloudflare AI</button><button type="button" id="cloudSaved">Показать сохранённый результат</button></div>
+            <p class="hint">Для распознавания изображение выбранной страницы отправляется в Cloudflare.</p>
+            <div id="cloudRows" class="scroll" hidden></div>
           </details>
           <form id="entry">
             <input type="hidden" name="index">

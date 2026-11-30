@@ -20,6 +20,7 @@ from openpyxl.utils.exceptions import InvalidFileException
 from pypdf.errors import PdfReadError
 
 from analysis import comparison, measurement, number, page_text, pdf_reader, sha, split_ids, tabular
+from cloudflare_ai import extract_page
 from pdf_pipeline import extract_project
 from workbook import build_workbook
 
@@ -227,7 +228,7 @@ class Handler(BaseHTTPRequestHandler):
                                 self.headers.get('Origin',f'http://{host}') != f'http://{host}'):
             return self.response(403,{'error':'Запрос должен исходить со страницы сервиса.'})
         try:
-            if method == 'GET':
+            if method == 'GET' or (method == 'POST' and urlsplit(self.path).path.endswith('/cloudflare')):
                 self.route(method)
             else:
                 with WRITE_LOCK:
@@ -356,6 +357,19 @@ class Handler(BaseHTTPRequestHandler):
         if method == 'GET' and action == 'pdf' and meta.get('pages'):
             return self.response(200,(folder/'project.upload').read_bytes(),'application/pdf',
                                  "inline; filename*=UTF-8''"+quote(meta['files']['project']['name']))
+        if action == 'cloudflare' and meta.get('pages') and method in ('GET','POST'):
+            page = int(parse_qs(url.query).get('n',['1'])[0])
+            if not 1 <= page <= meta['pages']:
+                raise ValueError('Страницы с таким номером нет.')
+            result_path = folder/f'cloudflare-{page}.json'
+            if method == 'GET':
+                return self.response(200,read_json(result_path) if result_path.is_file() else {})
+            options = self.json_body()
+            result = extract_page(folder/'project.upload',page,poppler_path(),DATA/'cloudflare.json',
+                                  regions=options.get('regions'),finish=options.get('format')=='finish',
+                                  header=options.get('header'))
+            save_json(result_path,result)
+            return self.response(200,result)
         if method == 'GET' and action in ('page','ocr') and meta.get('pages'):
             page = int(parse_qs(url.query).get('n',['1'])[0])
             if not 1 <= page <= meta['pages']:
